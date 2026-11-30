@@ -58,23 +58,24 @@
 
         <View style="@style/KA.Divider" />
 
-        <TextView
+        <!-- Multiselect: each category can be toggled on or off independently -->
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/cb_category_events"
             style="@style/KA.CategoryRow"
-            android:text="@string/category_events"
-            app:drawableStartCompat="@drawable/ic_pin"
-            app:drawableTint="@color/pin_events" />
+            android:checked="true"
+            android:text="@string/category_events" />
 
-        <TextView
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/cb_category_alerts"
             style="@style/KA.CategoryRow"
-            android:text="@string/category_alerts"
-            app:drawableStartCompat="@drawable/ic_pin"
-            app:drawableTint="@color/pin_alerts" />
+            android:checked="true"
+            android:text="@string/category_alerts" />
 
-        <TextView
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/cb_category_water"
             style="@style/KA.CategoryRow"
-            android:text="@string/category_water"
-            app:drawableStartCompat="@drawable/ic_pin"
-            app:drawableTint="@color/pin_water" />
+            android:checked="true"
+            android:text="@string/category_water" />
 
         <View style="@style/KA.Divider" />
     </LinearLayout>

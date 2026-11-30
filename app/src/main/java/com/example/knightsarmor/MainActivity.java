@@ -1,17 +1,23 @@
 package com.example.knightsarmor;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
+
+    // Color of the pin last tapped on the map, shown on the pin detail popup
+    private int selectedPinColor = R.color.pin_events;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,10 +39,10 @@ public class MainActivity extends AppCompatActivity {
         link(R.id.btn_continue, R.layout.screen_home);
         link(R.id.btn_filter, R.layout.screen_categories);
         link(R.id.btn_close_categories, R.layout.screen_home);
-        link(R.id.pin_events, R.layout.screen_pin_detail);
-        link(R.id.pin_alerts, R.layout.screen_pin_detail);
-        link(R.id.pin_water, R.layout.screen_pin_detail);
-        link(R.id.pin_events_2, R.layout.screen_pin_detail);
+        linkPin(R.id.pin_events, R.color.pin_events);
+        linkPin(R.id.pin_alerts, R.color.pin_alerts);
+        linkPin(R.id.pin_water, R.color.pin_water);
+        linkPin(R.id.pin_events_2, R.color.pin_events);
         link(R.id.btn_close_pin, R.layout.screen_home);
         link(R.id.scrim, R.layout.screen_home);
         link(R.id.btn_cancel_report, R.layout.screen_home);
@@ -44,12 +50,29 @@ public class MainActivity extends AppCompatActivity {
         link(R.id.nav_map, R.layout.screen_home);
         link(R.id.nav_report, R.layout.screen_report);
         link(R.id.nav_profile, R.layout.screen_profile);
+
+        ImageView detailIcon = findViewById(R.id.pin_detail_icon);
+        if (detailIcon != null) {
+            int color = ContextCompat.getColor(this, selectedPinColor);
+            detailIcon.setImageTintList(ColorStateList.valueOf(color));
+            findViewById(R.id.pin_detail_divider).setBackgroundColor(color);
+        }
     }
 
     private void link(int viewId, int layout) {
         View view = findViewById(viewId);
         if (view != null) {
             view.setOnClickListener(v -> showScreen(layout));
+        }
+    }
+
+    private void linkPin(int pinId, int colorRes) {
+        View pin = findViewById(pinId);
+        if (pin != null) {
+            pin.setOnClickListener(v -> {
+                selectedPinColor = colorRes;
+                showScreen(R.layout.screen_pin_detail);
+            });
         }
     }
 }

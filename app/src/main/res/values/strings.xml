@@ -36,11 +36,14 @@
     <!-- Pin detail -->
     <string name="pin_title">Pin Title</string>
     <string name="pin_description">Description of what the pin is about</string>
+    <string name="pin_photo">Photo attached to this report</string>
 
     <!-- Profile -->
     <string name="username">Username</string>
     <string name="verified_student">Verified UCF Student</string>
     <string name="past_reports">Past Reports</string>
+    <string name="no_reports">No reports yet</string>
+    <string name="no_reports_hint">Reports you post will show up here.</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_avatar">Profile photo</string>
     <string name="cd_report_photo">Report photo</string>

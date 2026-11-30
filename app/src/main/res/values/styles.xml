@@ -27,16 +27,14 @@
         <item name="tint">@color/ka_text</item>
     </style>
 
-    <style name="KA.CategoryRow" parent="">
+    <style name="KA.CategoryRow" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:drawablePadding">12dp</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:paddingStart">8dp</item>
         <item name="android:textColor">@color/ka_text</item>
         <item name="android:textSize">16sp</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="buttonTint">@color/ka_outline</item>
     </style>
 
     <style name="KA.Divider" parent="">

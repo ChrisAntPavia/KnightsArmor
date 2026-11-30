@@ -43,11 +43,10 @@
 
     <LinearLayout
         android:id="@+id/pin_card"
-        android:layout_width="260dp"
+        android:layout_width="280dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_outline_rounded"
         android:elevation="8dp"
-        android:minHeight="200dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintEnd_toEndOf="parent"
@@ -83,6 +82,7 @@
                 android:textStyle="bold" />
 
             <ImageView
+                android:id="@+id/pin_detail_icon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:contentDescription="@string/cd_pin"
@@ -90,7 +90,38 @@
                 app:tint="@color/pin_events" />
         </LinearLayout>
 
-        <View style="@style/KA.Divider" />
+        <View
+            android:id="@+id/pin_detail_divider"
+            style="@style/KA.Divider"
+            android:background="@color/pin_events" />
+
+        <!-- Optional photo attached when the report was created -->
+        <LinearLayout
+            android:id="@+id/pin_detail_photo"
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_outline_rounded"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/cd_report_photo"
+                android:src="@drawable/ic_image"
+                app:tint="@color/ka_text_secondary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/pin_photo"
+                android:textColor="@color/ka_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"

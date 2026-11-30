@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 7: Profile - username, profile photo with UCF verified badge, and a grid of past reports -->
+<!-- Screen 7: Profile - username, profile photo with UCF verified badge, and past reports (empty by default) -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -92,114 +92,44 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/profile_header" />
 
-    <ScrollView
+    <!-- Past reports: empty by default until the user posts a report -->
+    <LinearLayout
+        android:id="@+id/past_reports_empty"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
         app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/past_reports_label">
 
-        <GridLayout
-            android:id="@+id/past_reports_grid"
-            android:layout_width="match_parent"
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_image"
+            app:tint="@color/ka_text_secondary" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:columnCount="3"
-            android:paddingStart="7dp"
-            android:paddingEnd="7dp">
+            android:layout_marginTop="12dp"
+            android:text="@string/no_reports"
+            android:textColor="@color/ka_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="110dp"
-                android:layout_columnWeight="1"
-                android:layout_margin="1dp"
-                android:background="@drawable/bg_outline_square"
-                android:contentDescription="@string/cd_report_photo"
-                android:padding="28dp"
-                android:src="@drawable/ic_image" />
-        </GridLayout>
-    </ScrollView>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="@string/no_reports_hint"
+            android:textColor="@color/ka_text_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
 
     <include
         android:id="@+id/bottom_bar"
