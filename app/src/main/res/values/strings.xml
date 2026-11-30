@@ -52,6 +52,7 @@
     <string name="past_reports">Past Reports</string>
     <string name="no_reports">No reports yet</string>
     <string name="no_reports_hint">Reports you post will show up here.</string>
+    <string name="past_report_meta">%1$s · %2$s</string>
     <string name="cd_settings">Settings</string>
     <string name="cd_avatar">Profile photo</string>
     <string name="cd_report_photo">Report photo</string>

@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +44,8 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
@@ -115,7 +118,34 @@ public class MainActivity extends AppCompatActivity {
             // Photo upload isn't built yet, so no report has a photo to show
             findViewById(R.id.pin_detail_photo).setVisibility(View.GONE);
         }
+        showPastReports();
         createMap();
+    }
+
+    // shortcut: inflates every row, fine for dozens; switch to RecyclerView if lists get long
+    private void showPastReports() {
+        ViewGroup list = findViewById(R.id.past_reports_list);
+        if (list == null) {
+            return;
+        }
+        List<Report> reports;
+        try {
+            reports = store.loadAll();
+        } catch (IOException e) {
+            reports = Collections.emptyList();
+            showMessage(R.string.error_load_failed);
+        }
+        for (Report report : reports) {
+            View row = getLayoutInflater().inflate(R.layout.item_past_report, list, false);
+            ((ImageView) row.findViewById(R.id.past_report_icon))
+                    .setImageTintList(ColorStateList.valueOf(getColor(report.category.color)));
+            ((TextView) row.findViewById(R.id.past_report_title)).setText(report.title);
+            ((TextView) row.findViewById(R.id.past_report_meta)).setText(getString(R.string.past_report_meta,
+                    getString(report.category.label), DateUtils.getRelativeTimeSpanString(report.createdAt)));
+            list.addView(row);
+        }
+        findViewById(R.id.past_reports_scroll).setVisibility(reports.isEmpty() ? View.GONE : View.VISIBLE);
+        findViewById(R.id.past_reports_empty).setVisibility(reports.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void link(int viewId, int layout) {

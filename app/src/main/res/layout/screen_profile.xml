@@ -92,6 +92,29 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/profile_header" />
 
+    <!-- Past reports, newest first; rows added in MainActivity. Hidden while there are none. -->
+    <ScrollView
+        android:id="@+id/past_reports_scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottom_bar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/past_reports_label">
+
+        <LinearLayout
+            android:id="@+id/past_reports_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
     <!-- Past reports: empty by default until the user posts a report -->
     <LinearLayout
         android:id="@+id/past_reports_empty"
