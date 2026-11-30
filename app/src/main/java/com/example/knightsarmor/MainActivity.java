@@ -1,23 +1,31 @@
 package com.example.knightsarmor;
 
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ImageView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
+
+import com.google.android.gms.maps.CameraUpdateFactory;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.MapView;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.MapColorScheme;
 
 public class MainActivity extends AppCompatActivity {
 
-    // Color of the pin last tapped on the map, shown on the pin detail popup
-    private int selectedPinColor = R.color.pin_events;
+    private static final LatLng UCF_CENTER = new LatLng(28.6024, -81.2001);
+    private static final float UCF_ZOOM = 15f;
+
+    // Map on the current screen (null on screens without one)
+    private MapView mapView;
+    private GoogleMap map;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,15 +42,12 @@ public class MainActivity extends AppCompatActivity {
 
     // UI-only demo navigation: swaps the visible layout so each screen can be shown in the emulator
     private void showScreen(int layout) {
+        destroyMap();
         setContentView(layout);
         link(R.id.btn_login, R.layout.screen_onboarding);
         link(R.id.btn_continue, R.layout.screen_home);
         link(R.id.btn_filter, R.layout.screen_categories);
         link(R.id.btn_close_categories, R.layout.screen_home);
-        linkPin(R.id.pin_events, R.color.pin_events);
-        linkPin(R.id.pin_alerts, R.color.pin_alerts);
-        linkPin(R.id.pin_water, R.color.pin_water);
-        linkPin(R.id.pin_events_2, R.color.pin_events);
         link(R.id.btn_close_pin, R.layout.screen_home);
         link(R.id.scrim, R.layout.screen_home);
         link(R.id.btn_cancel_report, R.layout.screen_home);
@@ -50,13 +55,7 @@ public class MainActivity extends AppCompatActivity {
         link(R.id.nav_map, R.layout.screen_home);
         link(R.id.nav_report, R.layout.screen_report);
         link(R.id.nav_profile, R.layout.screen_profile);
-
-        ImageView detailIcon = findViewById(R.id.pin_detail_icon);
-        if (detailIcon != null) {
-            int color = ContextCompat.getColor(this, selectedPinColor);
-            detailIcon.setImageTintList(ColorStateList.valueOf(color));
-            findViewById(R.id.pin_detail_divider).setBackgroundColor(color);
-        }
+        createMap();
     }
 
     private void link(int viewId, int layout) {
@@ -66,13 +65,73 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void linkPin(int pinId, int colorRes) {
-        View pin = findViewById(pinId);
-        if (pin != null) {
-            pin.setOnClickListener(v -> {
-                selectedPinColor = colorRes;
-                showScreen(R.layout.screen_pin_detail);
-            });
+    // MapView only draws if it is walked through the activity's lifecycle, so the new
+    // screen's map catches up to wherever the activity is now (created, started or resumed)
+    private void createMap() {
+        mapView = findViewById(R.id.campus_map);
+        if (mapView == null) {
+            return;
         }
+        mapView.onCreate(null);
+        Lifecycle.State state = getLifecycle().getCurrentState();
+        if (state.isAtLeast(Lifecycle.State.STARTED)) {
+            mapView.onStart();
+        }
+        if (state.isAtLeast(Lifecycle.State.RESUMED)) {
+            mapView.onResume();
+        }
+        mapView.getMapAsync(this::onMapReady);
+    }
+
+    private void destroyMap() {
+        if (mapView != null) {
+            mapView.onPause();
+            mapView.onStop();
+            mapView.onDestroy();
+        }
+        mapView = null;
+        map = null;
+    }
+
+    private void onMapReady(GoogleMap googleMap) {
+        map = googleMap;
+        map.setMapColorScheme(MapColorScheme.DARK);
+        map.moveCamera(CameraUpdateFactory.newLatLngZoom(UCF_CENTER, UCF_ZOOM));
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (mapView != null) mapView.onStart();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mapView != null) mapView.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (mapView != null) mapView.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (mapView != null) mapView.onStop();
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyMap();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (mapView != null) mapView.onLowMemory();
     }
 }
