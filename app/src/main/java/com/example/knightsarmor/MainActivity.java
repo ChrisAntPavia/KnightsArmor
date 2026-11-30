@@ -2,13 +2,10 @@ package com.example.knightsarmor;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -62,7 +59,8 @@ public class MainActivity extends AppCompatActivity {
     private int currentLayout;
     private Report selectedReport; // shown on the pin popup
     private Report focusReport;    // just posted; the next map centers on it
-    private Report pendingReport;  // validated form waiting for a location
+    private Report pendingReport;  // validated form waiting for a location (GPS or a tap on the map)
+    private Snackbar placePinPrompt;
     private ActivityResultLauncher<String[]> locationPermission;
 
     @Override
@@ -88,6 +86,10 @@ public class MainActivity extends AppCompatActivity {
 
     // UI-only demo navigation: swaps the visible layout so each screen can be shown in the emulator
     private void showScreen(int layout) {
+        if (placePinPrompt != null) {
+            placePinPrompt.dismiss();
+            placePinPrompt = null;
+        }
         destroyMap();
         setContentView(layout);
         currentLayout = layout;
@@ -151,7 +153,10 @@ public class MainActivity extends AppCompatActivity {
     private void link(int viewId, int layout) {
         View view = findViewById(viewId);
         if (view != null) {
-            view.setOnClickListener(v -> showScreen(layout));
+            view.setOnClickListener(v -> {
+                pendingReport = null; // navigating away cancels a report still waiting for a location
+                showScreen(layout);
+            });
         }
     }
 
@@ -229,12 +234,17 @@ public class MainActivity extends AppCompatActivity {
         return waiting != null && waiting == pendingReport && currentLayout == R.layout.screen_report;
     }
 
+    // No precise location shared: the user drops the pin by tapping the map instead (onMapReady)
     private void onLocationDenied() {
-        enableSubmit();
-        Snackbar.make(findViewById(android.R.id.content), R.string.error_location_denied, Snackbar.LENGTH_LONG)
-                .setAction(R.string.action_settings, v -> startActivity(new Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))))
-                .show();
+        if (pendingReport == null || currentLayout != R.layout.screen_report) return;
+        showScreen(R.layout.screen_home);
+        placePinPrompt = Snackbar.make(findViewById(android.R.id.content), R.string.place_pin_prompt, Snackbar.LENGTH_INDEFINITE)
+                .setAnchorView(R.id.bottom_bar)
+                .setAction(R.string.action_cancel, v -> {
+                    pendingReport = null;
+                    if (map != null) map.setOnMapClickListener(null);
+                });
+        placePinPrompt.show();
     }
 
     private void onLocationUnavailable() {
@@ -314,6 +324,9 @@ public class MainActivity extends AppCompatActivity {
             map.setMyLocationEnabled(true);
         }
         addMarkers();
+        if (pendingReport != null && currentLayout == R.layout.screen_home) {
+            map.setOnMapClickListener(latLng -> save(latLng.latitude, latLng.longitude));
+        }
         map.setOnMarkerClickListener(marker -> {
             selectedReport = (Report) marker.getTag();
             showScreen(R.layout.screen_pin_detail);
