@@ -58,24 +58,13 @@
 
         <View style="@style/KA.Divider" />
 
-        <!-- Multiselect: each category can be toggled on or off independently -->
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_category_events"
-            style="@style/KA.CategoryRow"
-            android:checked="true"
-            android:text="@string/category_events" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_category_alerts"
-            style="@style/KA.CategoryRow"
-            android:checked="true"
-            android:text="@string/category_alerts" />
-
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/cb_category_water"
-            style="@style/KA.CategoryRow"
-            android:checked="true"
-            android:text="@string/category_water" />
+        <!-- Multiselect: one checkbox per Category, added in MainActivity so the list
+             always matches the report form -->
+        <LinearLayout
+            android:id="@+id/category_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <View style="@style/KA.Divider" />
     </LinearLayout>

@@ -1,8 +1,12 @@
 package com.example.knightsarmor;
 
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
@@ -17,6 +21,7 @@ import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.MapView;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MapColorScheme;
+import com.google.android.material.chip.Chip;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -55,7 +60,29 @@ public class MainActivity extends AppCompatActivity {
         link(R.id.nav_map, R.layout.screen_home);
         link(R.id.nav_report, R.layout.screen_report);
         link(R.id.nav_profile, R.layout.screen_profile);
+        addCategoryViews();
         createMap();
+    }
+
+    // Fills the Categories filter and the New Report picker from the same Category list
+    private void addCategoryViews() {
+        LayoutInflater inflater = getLayoutInflater();
+        ViewGroup filterList = findViewById(R.id.category_list);
+        ViewGroup reportPicker = findViewById(R.id.report_category);
+        for (Category category : Category.values()) {
+            if (filterList != null) {
+                TextView row = (TextView) inflater.inflate(R.layout.item_category_checkbox, filterList, false);
+                row.setText(category.label);
+                filterList.addView(row);
+            }
+            if (reportPicker != null) {
+                Chip chip = (Chip) inflater.inflate(R.layout.item_category_chip, reportPicker, false);
+                chip.setText(category.label);
+                chip.setChipStrokeColor(ColorStateList.valueOf(getColor(category.color)));
+                chip.setTag(category);
+                reportPicker.addView(chip);
+            }
+        }
     }
 
     private void link(int viewId, int layout) {

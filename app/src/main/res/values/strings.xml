@@ -30,6 +30,7 @@
     <string name="add_photo">Add a photo (optional)</string>
     <string name="hint_pin_title">Pin Title</string>
     <string name="hint_pin_description">Pin description</string>
+    <string name="category_label">Category</string>
     <string name="cd_cancel">Cancel report</string>
     <string name="cd_submit">Post report</string>
 
