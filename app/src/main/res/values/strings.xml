@@ -33,6 +33,13 @@
     <string name="category_label">Category</string>
     <string name="cd_cancel">Cancel report</string>
     <string name="cd_submit">Post report</string>
+    <string name="error_title_required">Add a title</string>
+    <string name="error_pick_category">Pick a category</string>
+    <string name="error_location_denied">Precise location is needed to pin your report</string>
+    <string name="error_location_unavailable">Couldn\'t get your location. Make sure location is on, then try again.</string>
+    <string name="error_save_failed">Couldn\'t save your report</string>
+    <string name="error_load_failed">Couldn\'t load reports</string>
+    <string name="action_settings">Settings</string>
 
     <!-- Pin detail -->
     <string name="pin_title">Pin Title</string>

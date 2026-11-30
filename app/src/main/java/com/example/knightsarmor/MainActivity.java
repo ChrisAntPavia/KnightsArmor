@@ -1,36 +1,66 @@
 package com.example.knightsarmor;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.Lifecycle;
 
+import com.google.android.gms.location.CurrentLocationRequest;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.MapView;
+import com.google.android.gms.maps.model.BitmapDescriptorFactory;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MapColorScheme;
+import com.google.android.gms.maps.model.Marker;
+import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final LatLng UCF_CENTER = new LatLng(28.6024, -81.2001);
     private static final float UCF_ZOOM = 15f;
+    private static final float REPORT_ZOOM = 17f;
 
     // Map on the current screen (null on screens without one)
     private MapView mapView;
     private GoogleMap map;
+
+    private ReportStore store;
+    private int currentLayout;
+    private Report selectedReport; // shown on the pin popup
+    private Report focusReport;    // just posted; the next map centers on it
+    private Report pendingReport;  // validated form waiting for a location
+    private ActivityResultLauncher<String[]> locationPermission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +72,14 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        store = new ReportStore(new File(getFilesDir(), "reports.json"));
+        locationPermission = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+            if (hasPreciseLocation()) {
+                fetchLocation();
+            } else {
+                onLocationDenied();
+            }
+        });
         showScreen(R.layout.activity_main);
     }
 
@@ -49,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
     private void showScreen(int layout) {
         destroyMap();
         setContentView(layout);
+        currentLayout = layout;
         link(R.id.btn_login, R.layout.screen_onboarding);
         link(R.id.btn_continue, R.layout.screen_home);
         link(R.id.btn_filter, R.layout.screen_categories);
@@ -56,12 +95,34 @@ public class MainActivity extends AppCompatActivity {
         link(R.id.btn_close_pin, R.layout.screen_home);
         link(R.id.scrim, R.layout.screen_home);
         link(R.id.btn_cancel_report, R.layout.screen_home);
-        link(R.id.btn_submit_report, R.layout.screen_home);
         link(R.id.nav_map, R.layout.screen_home);
         link(R.id.nav_report, R.layout.screen_report);
         link(R.id.nav_profile, R.layout.screen_profile);
         addCategoryViews();
+
+        View submit = findViewById(R.id.btn_submit_report);
+        if (submit != null) {
+            submit.setOnClickListener(v -> submitReport());
+        }
+
+        ImageView detailIcon = findViewById(R.id.pin_detail_icon);
+        if (detailIcon != null && selectedReport != null) {
+            int color = getColor(selectedReport.category.color);
+            ((TextView) findViewById(R.id.pin_detail_title)).setText(selectedReport.title);
+            ((TextView) findViewById(R.id.pin_detail_description)).setText(selectedReport.description);
+            detailIcon.setImageTintList(ColorStateList.valueOf(color));
+            findViewById(R.id.pin_detail_divider).setBackgroundColor(color);
+            // Photo upload isn't built yet, so no report has a photo to show
+            findViewById(R.id.pin_detail_photo).setVisibility(View.GONE);
+        }
         createMap();
+    }
+
+    private void link(int viewId, int layout) {
+        View view = findViewById(viewId);
+        if (view != null) {
+            view.setOnClickListener(v -> showScreen(layout));
+        }
     }
 
     // Fills the Categories filter and the New Report picker from the same Category list
@@ -85,11 +146,98 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void link(int viewId, int layout) {
-        View view = findViewById(viewId);
-        if (view != null) {
-            view.setOnClickListener(v -> showScreen(layout));
+    private void submitReport() {
+        EditText titleInput = findViewById(R.id.input_pin_title);
+        EditText descriptionInput = findViewById(R.id.input_pin_description);
+        ChipGroup picker = findViewById(R.id.report_category);
+        String title = titleInput.getText().toString().trim();
+        if (title.isEmpty()) {
+            titleInput.setError(getString(R.string.error_title_required));
+            return;
         }
+        int checkedChip = picker.getCheckedChipId();
+        if (checkedChip == View.NO_ID) {
+            showMessage(R.string.error_pick_category);
+            return;
+        }
+        Category category = (Category) findViewById(checkedChip).getTag();
+        pendingReport = new Report(UUID.randomUUID().toString(), title,
+                descriptionInput.getText().toString().trim(), category, 0, 0, System.currentTimeMillis());
+        // Blocks a second tap from posting the same report twice
+        findViewById(R.id.btn_submit_report).setEnabled(false);
+        if (hasPreciseLocation()) {
+            fetchLocation();
+        } else {
+            locationPermission.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
+        }
+    }
+
+    @SuppressLint("MissingPermission") // only called once ACCESS_FINE_LOCATION is granted
+    private void fetchLocation() {
+        Report waiting = pendingReport;
+        CurrentLocationRequest request = new CurrentLocationRequest.Builder()
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                .setDurationMillis(10_000)
+                .build();
+        LocationServices.getFusedLocationProviderClient(this).getCurrentLocation(request, null)
+                .addOnSuccessListener(this, location -> {
+                    if (!stillWaitingFor(waiting)) return;
+                    if (location == null) {
+                        onLocationUnavailable();
+                    } else {
+                        save(location.getLatitude(), location.getLongitude());
+                    }
+                })
+                .addOnFailureListener(this, e -> {
+                    if (stillWaitingFor(waiting)) onLocationUnavailable();
+                });
+    }
+
+    // False once the user cancelled or left the form while the location was loading
+    private boolean stillWaitingFor(Report waiting) {
+        return waiting != null && waiting == pendingReport && currentLayout == R.layout.screen_report;
+    }
+
+    private void onLocationDenied() {
+        enableSubmit();
+        Snackbar.make(findViewById(android.R.id.content), R.string.error_location_denied, Snackbar.LENGTH_LONG)
+                .setAction(R.string.action_settings, v -> startActivity(new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))))
+                .show();
+    }
+
+    private void onLocationUnavailable() {
+        enableSubmit();
+        showMessage(R.string.error_location_unavailable);
+    }
+
+    private void save(double latitude, double longitude) {
+        Report p = pendingReport;
+        Report report = new Report(p.id, p.title, p.description, p.category, latitude, longitude, p.createdAt);
+        try {
+            store.add(report);
+        } catch (IOException e) {
+            enableSubmit();
+            showMessage(R.string.error_save_failed);
+            return;
+        }
+        pendingReport = null;
+        focusReport = report;
+        showScreen(R.layout.screen_home);
+    }
+
+    private void enableSubmit() {
+        View submit = findViewById(R.id.btn_submit_report);
+        if (submit != null) submit.setEnabled(true);
+    }
+
+    private boolean hasPreciseLocation() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showMessage(int message) {
+        Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG).show();
     }
 
     // MapView only draws if it is walked through the activity's lifecycle, so the new
@@ -120,10 +268,48 @@ public class MainActivity extends AppCompatActivity {
         map = null;
     }
 
+    @SuppressLint("MissingPermission") // the blue dot is only enabled after hasPreciseLocation()
     private void onMapReady(GoogleMap googleMap) {
         map = googleMap;
         map.setMapColorScheme(MapColorScheme.DARK);
-        map.moveCamera(CameraUpdateFactory.newLatLngZoom(UCF_CENTER, UCF_ZOOM));
+        if (currentLayout == R.layout.screen_pin_detail && selectedReport != null) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(positionOf(selectedReport), REPORT_ZOOM));
+        } else if (focusReport != null) {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(positionOf(focusReport), REPORT_ZOOM));
+            focusReport = null;
+        } else {
+            map.moveCamera(CameraUpdateFactory.newLatLngZoom(UCF_CENTER, UCF_ZOOM));
+        }
+        if (hasPreciseLocation()) {
+            map.setMyLocationEnabled(true);
+        }
+        addMarkers();
+        map.setOnMarkerClickListener(marker -> {
+            selectedReport = (Report) marker.getTag();
+            showScreen(R.layout.screen_pin_detail);
+            return true;
+        });
+    }
+
+    // One pin per saved report, in its category's color
+    private void addMarkers() {
+        try {
+            float[] hsv = new float[3];
+            for (Report report : store.loadAll()) {
+                Color.colorToHSV(getColor(report.category.color), hsv);
+                Marker marker = map.addMarker(new MarkerOptions()
+                        .position(positionOf(report))
+                        .title(report.title)
+                        .icon(BitmapDescriptorFactory.defaultMarker(hsv[0])));
+                if (marker != null) marker.setTag(report);
+            }
+        } catch (IOException e) {
+            showMessage(R.string.error_load_failed);
+        }
+    }
+
+    private static LatLng positionOf(Report report) {
+        return new LatLng(report.latitude, report.longitude);
     }
 
     @Override
