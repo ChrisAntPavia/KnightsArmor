@@ -4,13 +4,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ka_background"
-    android:padding="16dp">
+    android:background="@color/ka_background">
 
     <LinearLayout
         android:id="@+id/photo_picker"
         android:layout_width="0dp"
         android:layout_height="200dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
         android:background="@drawable/bg_outline_rounded"
         android:clickable="true"
         android:focusable="true"
@@ -40,7 +42,9 @@
         style="@style/KA.Input"
         android:layout_width="0dp"
         android:layout_height="56dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
         android:autofillHints=""
         android:hint="@string/hint_pin_title"
         android:inputType="textCapSentences"
@@ -54,7 +58,9 @@
         style="@style/KA.Input"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
         android:autofillHints=""
         android:gravity="top|start"
@@ -72,14 +78,16 @@
         style="@style/KA.OutlinedButton"
         android:layout_width="0dp"
         android:layout_height="64dp"
+        android:layout_marginStart="16dp"
         android:layout_marginEnd="8dp"
+        android:layout_marginBottom="16dp"
         android:contentDescription="@string/cd_cancel"
         app:icon="@drawable/ic_close"
         app:iconGravity="textStart"
         app:iconPadding="0dp"
         app:iconSize="32dp"
         app:iconTint="@color/ka_text"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintEnd_toStartOf="@id/btn_submit_report"
         app:layout_constraintStart_toStartOf="parent" />
 
@@ -89,14 +97,25 @@
         android:layout_width="0dp"
         android:layout_height="64dp"
         android:layout_marginStart="8dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="16dp"
         android:contentDescription="@string/cd_submit"
         app:icon="@drawable/ic_check"
         app:iconGravity="textStart"
         app:iconPadding="0dp"
         app:iconSize="32dp"
         app:iconTint="@color/ka_text"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btn_cancel_report" />
+
+    <include
+        android:id="@+id/bottom_bar"
+        layout="@layout/include_bottom_bar"
+        android:layout_width="0dp"
+        android:layout_height="64dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
