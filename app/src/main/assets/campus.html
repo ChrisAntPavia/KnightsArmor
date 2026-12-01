@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://tile.openstreetmap.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>UCF campus map</title>
+<style>
+* { box-sizing:border-box } body { margin:0; font:16px system-ui }
+#map { position:absolute; inset:0; overflow:hidden; touch-action:none; background:#e4e4db }
+.tile,.pin { position:absolute } .tile { width:256px; height:256px; pointer-events:none }
+.pin { transform:translate(-50%,-50%); display:grid; place-items:center; width:40px; height:40px; }
+.pin::after { content:''; background:var(--color); border:3px solid white; outline:1px solid #333; border-radius:50%; width:18px;height:18px }
+nav,small,output {position:absolute;background:white;color:#111;padding:4px}
+nav {right:8px;top:44px} button {font-size:20px;width:42px;height:42px} small {bottom:0;right:0} output {bottom:24px;left:4px}
+</style>
+<div id="map" aria-label="UCF campus"><div id="tiles"></div><div id="pins"></div></div>
+<nav><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></nav>
+<small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></small>
+<output hidden>Map tiles unavailable</output>
+<script>
+const map = document.querySelector('#map'), tiles = document.querySelector('#tiles');
+const pins = document.querySelector('#pins'), warning = document.querySelector('output');
+function project(lat, lon) {
+    const rad = lat * Math.PI / 180;
+    return [(lon + 180) / 360, (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2];
+}
+const center = project(28.6025, -81.1985);
+const nw = project(28.615, -81.212), se = project(28.590, -81.185);
+let zoom = 15, drag;
+function render() {
+    const size = 256 * 2 ** zoom;
+    const left = center[0] * size - map.clientWidth / 2;
+    const top = center[1] * size - map.clientHeight / 2;
+    const previous = new Map([...tiles.children].map(img => [img.dataset.key,img]));
+    for (let x = Math.floor(left/256); x <= Math.floor((left+map.clientWidth)/256); x++) {
+        for (let y = Math.floor(top/256); y <= Math.floor((top+map.clientHeight)/256); y++) {
+            const key = zoom+'/'+x+'/'+y;
+            let img = previous.get(key);
+            if (!img) {
+                img = new Image(); img.alt = ''; img.className = 'tile'; img.dataset.key = key;
+                img.onerror = () => {warning.hidden = false};
+                img.onload = () => {warning.hidden = ![...tiles.children].some(t => t.complete && !t.naturalWidth)};
+                img.src = 'https://tile.openstreetmap.org/'+key+'.png';
+                tiles.append(img);
+            }
+            previous.delete(key);
+            img.style.left = (x*256-left)+'px'; img.style.top = (y*256-top)+'px';
+        }
+    }
+    previous.forEach(img => img.remove());
+    for (const pin of pins.children) {
+        pin.style.left = (pin.dataset.x * size - left)+'px';
+        pin.style.top = (pin.dataset.y * size - top)+'px';
+    }
+}
+window.setReports = rows => {
+    pins.replaceChildren();
+    for (const row of rows) {
+        const pin = document.createElement('a');
+        const [x,y] = project(row.lat,row.lon);
+        pin.href = 'knights-report://open/'+encodeURIComponent(row.id);
+        pin.className = 'pin'; pin.dataset.x = x; pin.dataset.y = y;
+        pin.setAttribute('aria-label', row.title); pin.title = row.title;
+        pin.style.setProperty('--color',row.color); pins.append(pin);
+    }
+    render();
+};
+function changeZoom(delta) {zoom = Math.max(14,Math.min(19,zoom+delta)); render()}
+document.querySelector('#minus').onclick = () => changeZoom(-1);
+document.querySelector('#plus').onclick = () => changeZoom(1);
+map.onpointerdown = e => {
+    if (e.target.closest('a')) return;
+    map.setPointerCapture(e.pointerId); drag = [e.clientX,e.clientY];
+};
+map.onpointermove = e => {
+    if (!drag) return;
+    const size = 256 * 2 ** zoom;
+    center[0] = Math.max(nw[0], Math.min(se[0], center[0]+(drag[0]-e.clientX)/size));
+    center[1] = Math.max(nw[1], Math.min(se[1], center[1]+(drag[1]-e.clientY)/size));
+    drag = [e.clientX,e.clientY]; render();
+};
+map.onpointerup = map.onpointercancel = () => {drag = null};
+window.onresize = render; render();
+</script>
+</html>

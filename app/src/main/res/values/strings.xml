@@ -19,6 +19,39 @@
     <string name="cd_profile">Profile</string>
     <string name="cd_pin">Report pin</string>
 
+    <!-- Weather -->
+    <string name="weather">Weather</string>
+    <string name="weather_campus">UCF Main Campus</string>
+    <string name="weather_now">Current estimate</string>
+    <string name="weather_hourly">Next 6 hours</string>
+    <string name="weather_loading">Loading campus weather…</string>
+    <string name="weather_unavailable">Campus weather is unavailable. Check your connection and try again.</string>
+    <string name="weather_retry">Retry</string>
+    <string name="weather_attribution">Weather data by &lt;a href="https://open-meteo.com/"&gt;Open-Meteo&lt;/a&gt; · &lt;a href="https://creativecommons.org/licenses/by/4.0/"&gt;CC BY 4.0&lt;/a&gt;</string>
+    <string name="weather_temperature">%1$d°F</string>
+    <string name="weather_as_of">As of %1$s</string>
+    <string name="weather_local_time">Orlando time</string>
+    <string name="weather_hour_range">%1$s–%2$s</string>
+    <string name="weather_hour_details">%1$s · %2$s</string>
+    <string name="weather_rain_chance">%1$d%% chance of rain</string>
+    <string name="weather_no_rain_chance">Rain chance unavailable</string>
+    <string name="weather_unknown_temperature">Temperature unavailable</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mostly_clear">Mostly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_freezing_drizzle">Freezing drizzle</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_snow">Snow</string>
+    <string name="weather_rain_showers">Rain showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_thunderstorm_hail">Thunderstorm with hail</string>
+    <string name="weather_unknown_conditions">Conditions unavailable</string>
+
     <!-- Categories -->
     <string name="categories">Categories</string>
     <string name="category_events">Events</string>
@@ -44,4 +77,11 @@
     <string name="cd_settings">Settings</string>
     <string name="cd_avatar">Profile photo</string>
     <string name="cd_report_photo">Report photo</string>
+    <string name="map_all_categories">All categories</string>
+    <string name="map_empty">No reports in this view</string>
+    <string name="local_report_location">Report location</string>
+    <string name="local_report_coords">Enter campus coordinates (e.g. 28.6024, -81.2001)</string>
+    <string name="local_report_error">Enter latitude and longitude within the campus map.</string>
+    <string name="local_report_post">Add pin</string>
+    <string name="report_required">Required</string>
 </resources>

@@ -59,19 +59,27 @@
         <View style="@style/KA.Divider" />
 
         <TextView
+            android:id="@+id/filter_all"
             style="@style/KA.CategoryRow"
+            android:text="@string/map_all_categories" />
+
+        <TextView
+            style="@style/KA.CategoryRow"
+            android:id="@+id/filter_events"
             android:text="@string/category_events"
             app:drawableStartCompat="@drawable/ic_pin"
             app:drawableTint="@color/pin_events" />
 
         <TextView
             style="@style/KA.CategoryRow"
+            android:id="@+id/filter_alerts"
             android:text="@string/category_alerts"
             app:drawableStartCompat="@drawable/ic_pin"
             app:drawableTint="@color/pin_alerts" />
 
         <TextView
             style="@style/KA.CategoryRow"
+            android:id="@+id/filter_water"
             android:text="@string/category_water"
             app:drawableStartCompat="@drawable/ic_pin"
             app:drawableTint="@color/pin_water" />

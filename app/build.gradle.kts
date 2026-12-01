@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -18,8 +20,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures { buildConfig = true }
     buildTypes {
+        val endpoint = providers.gradleProperty("reportServerUrl")
+        fun endpointField(url: String) = "\"" + URI(url).toASCIIString() + "\""
+        debug {
+            buildConfigField("String", "REPORT_SERVER", endpointField(endpoint.getOrElse("http://10.0.2.2:8765")))
+        }
         release {
+            buildConfigField("String", "REPORT_SERVER", endpointField(endpoint.getOrElse("")))
             optimization {
                 enable = false
             }

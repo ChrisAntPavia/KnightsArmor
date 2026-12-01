@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+/knights-reports.sqlite3*
+__pycache__/
