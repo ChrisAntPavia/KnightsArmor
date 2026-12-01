@@ -46,6 +46,14 @@ import java.util.List;
 import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String SCREEN_STATE = "screen";
+    private static final String REPORT_DRAFT_STATE = "reportDraft";
+    private static final String REPORT_TITLE = "title";
+    private static final String REPORT_DESCRIPTION = "description";
+
+    private final WeatherScreen weatherScreen = new WeatherScreen(this);
+    private Bundle reportDraft = new Bundle();
+    private int currentScreen;
 
     private static final LatLng UCF_CENTER = new LatLng(28.6024, -81.2001);
     private static final float UCF_ZOOM = 15f;
@@ -56,7 +64,6 @@ public class MainActivity extends AppCompatActivity {
     private GoogleMap map;
 
     private ReportStore store;
-    private int currentLayout;
     private Report selectedReport; // shown on the pin popup
     private Report focusReport;    // just posted; the next map centers on it
     private Report pendingReport;  // validated form waiting for a location (GPS or a tap on the map)
@@ -81,33 +88,56 @@ public class MainActivity extends AppCompatActivity {
                 onLocationDenied();
             }
         });
-        showScreen(R.layout.activity_main);
+        int firstScreen = R.layout.activity_main;
+        if (savedInstanceState != null) {
+            firstScreen = savedInstanceState.getInt(SCREEN_STATE, firstScreen);
+            Bundle savedDraft = savedInstanceState.getBundle(REPORT_DRAFT_STATE);
+            if (savedDraft != null) {
+                reportDraft = savedDraft;
+            }
+        }
+        showScreen(firstScreen);
     }
 
-    // UI-only demo navigation: swaps the visible layout so each screen can be shown in the emulator
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        saveReportDraft();
+        if (currentScreen == R.layout.screen_weather || currentScreen == R.layout.screen_report) {
+            outState.putInt(SCREEN_STATE, currentScreen);
+        }
+        outState.putBundle(REPORT_DRAFT_STATE, reportDraft);
+        super.onSaveInstanceState(outState);
+    }
+
     private void showScreen(int layout) {
         if (placePinPrompt != null) {
             placePinPrompt.dismiss();
             placePinPrompt = null;
         }
         destroyMap();
+        saveReportDraft();
         setContentView(layout);
-        currentLayout = layout;
+        currentScreen = layout;
         link(R.id.btn_login, R.layout.screen_onboarding);
         link(R.id.btn_continue, R.layout.screen_home);
         link(R.id.btn_filter, R.layout.screen_categories);
         link(R.id.btn_close_categories, R.layout.screen_home);
         link(R.id.btn_close_pin, R.layout.screen_home);
         link(R.id.scrim, R.layout.screen_home);
-        link(R.id.btn_cancel_report, R.layout.screen_home);
         link(R.id.nav_map, R.layout.screen_home);
+        link(R.id.nav_weather, R.layout.screen_weather);
         link(R.id.nav_report, R.layout.screen_report);
         link(R.id.nav_profile, R.layout.screen_profile);
         addCategoryViews();
-
-        View submit = findViewById(R.id.btn_submit_report);
-        if (submit != null) {
-            submit.setOnClickListener(v -> submitReport());
+        if (layout == R.layout.screen_weather) {
+            weatherScreen.show();
+        } else if (layout == R.layout.screen_report) {
+            EditText title = findViewById(R.id.input_pin_title);
+            EditText description = findViewById(R.id.input_pin_description);
+            title.setText(reportDraft.getString(REPORT_TITLE));
+            description.setText(reportDraft.getString(REPORT_DESCRIPTION));
+            findViewById(R.id.btn_cancel_report).setOnClickListener(v -> closeReport());
+            findViewById(R.id.btn_submit_report).setOnClickListener(v -> submitReport());
         }
 
         ImageView detailIcon = findViewById(R.id.pin_detail_icon);
@@ -150,12 +180,30 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.past_reports_empty).setVisibility(reports.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
+    private void saveReportDraft() {
+        if (currentScreen == R.layout.screen_report) {
+            EditText title = findViewById(R.id.input_pin_title);
+            EditText description = findViewById(R.id.input_pin_description);
+            reportDraft.putString(REPORT_TITLE, title.getText().toString());
+            reportDraft.putString(REPORT_DESCRIPTION, description.getText().toString());
+        }
+    }
+
+    // Cancel, or a report that was just saved: the form starts empty next time
+    private void closeReport() {
+        pendingReport = null; // also stops a report still waiting for a location
+        showScreen(R.layout.screen_home);
+        reportDraft.clear();
+    }
+
     private void link(int viewId, int layout) {
         View view = findViewById(viewId);
         if (view != null) {
             view.setOnClickListener(v -> {
-                pendingReport = null; // navigating away cancels a report still waiting for a location
-                showScreen(layout);
+                if (currentScreen != layout) {
+                    pendingReport = null; // navigating away cancels a report still waiting for a location
+                    showScreen(layout);
+                }
             });
         }
     }
@@ -231,12 +279,12 @@ public class MainActivity extends AppCompatActivity {
 
     // False once the user cancelled or left the form while the location was loading
     private boolean stillWaitingFor(Report waiting) {
-        return waiting != null && waiting == pendingReport && currentLayout == R.layout.screen_report;
+        return waiting != null && waiting == pendingReport && currentScreen == R.layout.screen_report;
     }
 
     // No precise location shared: the user drops the pin by tapping the map instead (onMapReady)
     private void onLocationDenied() {
-        if (pendingReport == null || currentLayout != R.layout.screen_report) return;
+        if (pendingReport == null || currentScreen != R.layout.screen_report) return;
         showScreen(R.layout.screen_home);
         placePinPrompt = Snackbar.make(findViewById(android.R.id.content), R.string.place_pin_prompt, Snackbar.LENGTH_INDEFINITE)
                 .setAnchorView(R.id.bottom_bar)
@@ -262,9 +310,8 @@ public class MainActivity extends AppCompatActivity {
             showMessage(R.string.error_save_failed);
             return;
         }
-        pendingReport = null;
         focusReport = report;
-        showScreen(R.layout.screen_home);
+        closeReport();
     }
 
     private void enableSubmit() {
@@ -312,7 +359,7 @@ public class MainActivity extends AppCompatActivity {
     private void onMapReady(GoogleMap googleMap) {
         map = googleMap;
         map.setMapColorScheme(MapColorScheme.DARK);
-        if (currentLayout == R.layout.screen_pin_detail && selectedReport != null) {
+        if (currentScreen == R.layout.screen_pin_detail && selectedReport != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(positionOf(selectedReport), REPORT_ZOOM));
         } else if (focusReport != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(positionOf(focusReport), REPORT_ZOOM));
@@ -324,7 +371,7 @@ public class MainActivity extends AppCompatActivity {
             map.setMyLocationEnabled(true);
         }
         addMarkers();
-        if (pendingReport != null && currentLayout == R.layout.screen_home) {
+        if (pendingReport != null && currentScreen == R.layout.screen_home) {
             map.setOnMapClickListener(latLng -> save(latLng.latitude, latLng.longitude));
         }
         map.setOnMarkerClickListener(marker -> {
@@ -381,6 +428,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        weatherScreen.close();
         destroyMap();
         super.onDestroy();
     }
