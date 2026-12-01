@@ -73,11 +73,19 @@
     <string name="error_location_unavailable">Couldn\'t get your location. Make sure location is on, then try again.</string>
     <string name="error_save_failed">Couldn\'t save your report</string>
     <string name="error_load_failed">Couldn\'t load reports</string>
+    <string name="photo_attached">Photo attached (tap to replace)</string>
+    <string name="place_pin_off_campus">You\'re not on campus right now. Tap the map where this is happening.</string>
+    <string name="error_off_campus_tap">That spot is off campus. Tap a spot on UCF\'s main campus.</string>
+    <string name="report_posted">Report posted</string>
+    <string name="error_share_failed">Saved on this phone. It will be shared once the report server is reachable.</string>
+    <string name="error_feed_unavailable">Can\'t reach the report server. Showing reports saved on this phone.</string>
+    <string name="error_photo_failed">Couldn\'t attach that photo. Try a different one.</string>
+    <string name="error_photo_unavailable">Photo unavailable</string>
+    <string name="error_local_network">Allow nearby devices so the app can reach the report server.</string>
 
     <!-- Pin detail -->
     <string name="pin_title">Pin Title</string>
     <string name="pin_description">Description of what the pin is about</string>
-    <string name="pin_photo">Photo attached to this report</string>
 
     <!-- Profile -->
     <string name="username">Username</string>

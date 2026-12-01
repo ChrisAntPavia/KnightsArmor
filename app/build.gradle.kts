@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -27,8 +28,17 @@ android {
         manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
     }
 
+    buildFeatures { buildConfig = true }
     buildTypes {
+        // Shared report server (server/reports.py). 10.0.2.2 is the computer running the emulator;
+        // override with reportServerUrl in your Gradle properties for a real phone.
+        val endpoint = providers.gradleProperty("reportServerUrl")
+        fun endpointField(url: String) = "\"" + URI(url).toASCIIString() + "\""
+        debug {
+            buildConfigField("String", "REPORT_SERVER", endpointField(endpoint.getOrElse("http://10.0.2.2:8765")))
+        }
         release {
+            buildConfigField("String", "REPORT_SERVER", endpointField(endpoint.getOrElse("")))
             optimization {
                 enable = false
             }

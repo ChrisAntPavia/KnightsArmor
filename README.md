@@ -51,3 +51,13 @@ Knights Armor puts it all in one place. Students can report and view incidents i
 | Chris Anthony Pavia | Group Leader |
 | Matthew Mirfield | Software Engineer |
 | Frank Yang | Software Engineer |
+
+## Running the shared report server
+
+Reports are always saved on the phone. They are also sent to a small shared server so every phone sees everyone's pins.
+
+1. From the project root run `python server/reports.py` and leave the terminal open (Python 3, standard library only). Reports and photos are stored in `knights-reports.sqlite3`.
+2. Run the debug app on an emulator. It reaches the server at `http://10.0.2.2:8765` and asks once for permission to reach local network devices.
+3. If the server is not running, reports still save on the phone and are sent the next time the server can be reached.
+
+For a real phone on the same Wi-Fi, run `python server/reports.py --host 0.0.0.0`, add `reportServerUrl=http://YOUR_COMPUTER_LAN_IP:8765` to your user Gradle properties, and rebuild. The server has no logins, so only run it on a network you trust.

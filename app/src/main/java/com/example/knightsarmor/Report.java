@@ -11,10 +11,11 @@ public final class Report {
     public final Category category;
     public final double latitude;
     public final double longitude;
-    public final long createdAt; // epoch millis
+    public final long createdAt; // epoch millis; 0 for reports from the shared server, which doesn't send it
+    public final boolean hasPhoto;
 
     public Report(String id, String title, String description, Category category,
-                  double latitude, double longitude, long createdAt) {
+                  double latitude, double longitude, long createdAt, boolean hasPhoto) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -22,8 +23,10 @@ public final class Report {
         this.latitude = latitude;
         this.longitude = longitude;
         this.createdAt = createdAt;
+        this.hasPhoto = hasPhoto;
     }
 
+    // Same shape the shared server accepts (it ignores createdAt)
     JSONObject toJson() throws JSONException {
         return new JSONObject()
                 .put("id", id)
@@ -32,9 +35,11 @@ public final class Report {
                 .put("category", category.name())
                 .put("latitude", latitude)
                 .put("longitude", longitude)
-                .put("createdAt", createdAt);
+                .put("createdAt", createdAt)
+                .put("hasPhoto", hasPhoto);
     }
 
+    // Reads both reports saved on this phone and rows from the shared server
     static Report fromJson(JSONObject o) throws JSONException {
         return new Report(
                 o.getString("id"),
@@ -43,6 +48,7 @@ public final class Report {
                 Category.valueOf(o.getString("category")),
                 o.getDouble("latitude"),
                 o.getDouble("longitude"),
-                o.getLong("createdAt"));
+                o.optLong("createdAt", 0),
+                o.optBoolean("hasPhoto", false));
     }
 }

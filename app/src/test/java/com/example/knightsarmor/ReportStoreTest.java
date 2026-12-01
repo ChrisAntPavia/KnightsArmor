@@ -20,7 +20,7 @@ public class ReportStoreTest {
     public TemporaryFolder tmp = new TemporaryFolder();
 
     private static Report report(String id, long createdAt) {
-        return new Report(id, "Title " + id, "Description " + id, Category.ALERTS, 28.6024, -81.2001, createdAt);
+        return new Report(id, "Title " + id, "Description " + id, Category.ALERTS, 28.6024, -81.2001, createdAt, false);
     }
 
     @Test
@@ -32,7 +32,7 @@ public class ReportStoreTest {
     @Test
     public void add_thenLoad_roundTripsAllFields() throws IOException {
         File file = new File(tmp.getRoot(), "reports.json");
-        new ReportStore(file).add(new Report("a1", "Gas leak", "Near the library", Category.WATER, 28.6, -81.2, 1234L));
+        new ReportStore(file).add(new Report("a1", "Gas leak", "Near the library", Category.WATER, 28.6, -81.2, 1234L, true));
 
         Report loaded = new ReportStore(file).loadAll().get(0);
         assertEquals("a1", loaded.id);
@@ -42,6 +42,7 @@ public class ReportStoreTest {
         assertEquals(28.6, loaded.latitude, 0);
         assertEquals(-81.2, loaded.longitude, 0);
         assertEquals(1234L, loaded.createdAt);
+        assertTrue(loaded.hasPhoto);
     }
 
     @Test

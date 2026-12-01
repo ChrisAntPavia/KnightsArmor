@@ -4,12 +4,18 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.ImageDecoder;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -40,9 +46,16 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
@@ -50,6 +63,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String REPORT_DRAFT_STATE = "reportDraft";
     private static final String REPORT_TITLE = "title";
     private static final String REPORT_DESCRIPTION = "description";
+    private static final String REPORT_CATEGORY = "category";
+    private static final String REPORT_PHOTO = "photo";
 
     private final WeatherScreen weatherScreen = new WeatherScreen(this);
     private Bundle reportDraft = new Bundle();
@@ -63,12 +78,32 @@ public class MainActivity extends AppCompatActivity {
     private MapView mapView;
     private GoogleMap map;
 
-    private ReportStore store;
+    private ReportStore store; // this phone's reports: always saved here first
+    private final SharedReportFeed feed = new SharedReportFeed(); // everyone's reports
+    private Runnable stopFeed;
+    private List<Report> sharedReports = Collections.emptyList();
+    private final Set<String> sending = new HashSet<>(); // report ids being sent to the server
+    private boolean feedErrorShown;
+    private boolean askedLocalNetwork;
+    private final Set<Category> visibleCategories = EnumSet.allOf(Category.class); // the Categories filter
+
     private Report selectedReport; // shown on the pin popup
     private Report focusReport;    // just posted; the next map centers on it
     private Report pendingReport;  // validated form waiting for a location (GPS or a tap on the map)
     private Snackbar placePinPrompt;
     private ActivityResultLauncher<String[]> locationPermission;
+
+    private final ActivityResultLauncher<String[]> pickPhoto = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null || currentScreen != R.layout.screen_report) return;
+                reportDraft.putString(REPORT_PHOTO, uri.toString());
+                updatePhotoLabel();
+            });
+
+    private final ActivityResultLauncher<String> localNetworkPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted) showMessage(R.string.error_local_network);
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
             if (hasPreciseLocation()) {
                 fetchLocation();
             } else {
-                onLocationDenied();
+                askToPlacePin(R.string.place_pin_prompt);
             }
         });
         int firstScreen = R.layout.activity_main;
@@ -99,6 +134,8 @@ public class MainActivity extends AppCompatActivity {
         showScreen(firstScreen);
     }
 
+    // Rotation is handled in place (configChanges in the manifest), so this only matters
+    // when Android closes the app in the background
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         saveReportDraft();
@@ -136,22 +173,42 @@ public class MainActivity extends AppCompatActivity {
             EditText description = findViewById(R.id.input_pin_description);
             title.setText(reportDraft.getString(REPORT_TITLE));
             description.setText(reportDraft.getString(REPORT_DESCRIPTION));
+            updatePhotoLabel();
+            findViewById(R.id.photo_picker).setOnClickListener(v -> pickPhoto.launch(new String[]{"image/*"}));
             findViewById(R.id.btn_cancel_report).setOnClickListener(v -> closeReport());
             findViewById(R.id.btn_submit_report).setOnClickListener(v -> submitReport());
-        }
-
-        ImageView detailIcon = findViewById(R.id.pin_detail_icon);
-        if (detailIcon != null && selectedReport != null) {
-            int color = getColor(selectedReport.category.color);
-            ((TextView) findViewById(R.id.pin_detail_title)).setText(selectedReport.title);
-            ((TextView) findViewById(R.id.pin_detail_description)).setText(selectedReport.description);
-            detailIcon.setImageTintList(ColorStateList.valueOf(color));
-            findViewById(R.id.pin_detail_divider).setBackgroundColor(color);
-            // Photo upload isn't built yet, so no report has a photo to show
-            findViewById(R.id.pin_detail_photo).setVisibility(View.GONE);
+        } else if (layout == R.layout.screen_pin_detail && selectedReport != null) {
+            showPinDetail(selectedReport);
         }
         showPastReports();
         createMap();
+    }
+
+    private void showPinDetail(Report report) {
+        int color = getColor(report.category.color);
+        ((TextView) findViewById(R.id.pin_detail_title)).setText(report.title);
+        TextView description = findViewById(R.id.pin_detail_description);
+        description.setText(report.description);
+        description.setVisibility(report.description.isEmpty() ? View.GONE : View.VISIBLE);
+        ((ImageView) findViewById(R.id.pin_detail_icon)).setImageTintList(ColorStateList.valueOf(color));
+        findViewById(R.id.pin_detail_divider).setBackgroundColor(color);
+
+        ImageView photo = findViewById(R.id.pin_detail_photo);
+        File local = photoFile(report.id);
+        if (local.exists()) {
+            photo.setImageBitmap(BitmapFactory.decodeFile(local.getPath()));
+            photo.setVisibility(View.VISIBLE);
+        } else if (report.hasPhoto) { // posted from another phone: download it
+            feed.photo(report.id, bitmap -> {
+                if (currentScreen != R.layout.screen_pin_detail || selectedReport != report) return;
+                if (bitmap == null) {
+                    showMessage(R.string.error_photo_unavailable);
+                } else {
+                    photo.setImageBitmap(bitmap);
+                    photo.setVisibility(View.VISIBLE);
+                }
+            });
+        }
     }
 
     // shortcut: inflates every row, fine for dozens; switch to RecyclerView if lists get long
@@ -176,7 +233,7 @@ public class MainActivity extends AppCompatActivity {
                     getString(report.category.label), DateUtils.getRelativeTimeSpanString(report.createdAt)));
             list.addView(row);
         }
-        findViewById(R.id.past_reports_scroll).setVisibility(reports.isEmpty() ? View.GONE : View.VISIBLE);
+        list.setVisibility(reports.isEmpty() ? View.GONE : View.VISIBLE);
         findViewById(R.id.past_reports_empty).setVisibility(reports.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -186,7 +243,15 @@ public class MainActivity extends AppCompatActivity {
             EditText description = findViewById(R.id.input_pin_description);
             reportDraft.putString(REPORT_TITLE, title.getText().toString());
             reportDraft.putString(REPORT_DESCRIPTION, description.getText().toString());
+            int checkedChip = ((ChipGroup) findViewById(R.id.report_category)).getCheckedChipId();
+            reportDraft.putString(REPORT_CATEGORY,
+                    checkedChip == View.NO_ID ? null : ((Category) findViewById(checkedChip).getTag()).name());
         }
+    }
+
+    private void updatePhotoLabel() {
+        ((TextView) findViewById(R.id.photo_label)).setText(
+                reportDraft.containsKey(REPORT_PHOTO) ? R.string.photo_attached : R.string.add_photo);
     }
 
     // Cancel, or a report that was just saved: the form starts empty next time
@@ -215,8 +280,13 @@ public class MainActivity extends AppCompatActivity {
         ViewGroup reportPicker = findViewById(R.id.report_category);
         for (Category category : Category.values()) {
             if (filterList != null) {
-                TextView row = (TextView) inflater.inflate(R.layout.item_category_checkbox, filterList, false);
+                CompoundButton row = (CompoundButton) inflater.inflate(R.layout.item_category_checkbox, filterList, false);
                 row.setText(category.label);
+                row.setChecked(visibleCategories.contains(category));
+                row.setOnCheckedChangeListener((box, checked) -> {
+                    if (checked) visibleCategories.add(category);
+                    else visibleCategories.remove(category);
+                });
                 filterList.addView(row);
             }
             if (reportPicker != null) {
@@ -225,6 +295,7 @@ public class MainActivity extends AppCompatActivity {
                 chip.setChipStrokeColor(ColorStateList.valueOf(getColor(category.color)));
                 chip.setTag(category);
                 reportPicker.addView(chip);
+                chip.setChecked(category.name().equals(reportDraft.getString(REPORT_CATEGORY)));
             }
         }
     }
@@ -244,8 +315,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         Category category = (Category) findViewById(checkedChip).getTag();
-        pendingReport = new Report(UUID.randomUUID().toString(), title,
-                descriptionInput.getText().toString().trim(), category, 0, 0, System.currentTimeMillis());
+        pendingReport = new Report(UUID.randomUUID().toString(), title, descriptionInput.getText().toString().trim(),
+                category, 0, 0, System.currentTimeMillis(), reportDraft.containsKey(REPORT_PHOTO));
         // Blocks a second tap from posting the same report twice
         findViewById(R.id.btn_submit_report).setEnabled(false);
         if (hasPreciseLocation()) {
@@ -268,6 +339,8 @@ public class MainActivity extends AppCompatActivity {
                     if (!stillWaitingFor(waiting)) return;
                     if (location == null) {
                         onLocationUnavailable();
+                    } else if (!Campus.contains(location.getLatitude(), location.getLongitude())) {
+                        askToPlacePin(R.string.place_pin_off_campus);
                     } else {
                         save(location.getLatitude(), location.getLongitude());
                     }
@@ -282,14 +355,15 @@ public class MainActivity extends AppCompatActivity {
         return waiting != null && waiting == pendingReport && currentScreen == R.layout.screen_report;
     }
 
-    // No precise location shared: the user drops the pin by tapping the map instead (onMapReady)
-    private void onLocationDenied() {
+    // No usable GPS location (not shared, or off campus): the user drops the pin by tapping the map (onMapReady)
+    private void askToPlacePin(int message) {
         if (pendingReport == null || currentScreen != R.layout.screen_report) return;
         showScreen(R.layout.screen_home);
-        placePinPrompt = Snackbar.make(findViewById(android.R.id.content), R.string.place_pin_prompt, Snackbar.LENGTH_INDEFINITE)
+        placePinPrompt = Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_INDEFINITE)
                 .setAnchorView(R.id.bottom_bar)
                 .setAction(R.string.action_cancel, v -> {
                     pendingReport = null;
+                    placePinPrompt = null;
                     if (map != null) map.setOnMapClickListener(null);
                 });
         placePinPrompt.show();
@@ -302,7 +376,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void save(double latitude, double longitude) {
         Report p = pendingReport;
-        Report report = new Report(p.id, p.title, p.description, p.category, latitude, longitude, p.createdAt);
+        Report report = new Report(p.id, p.title, p.description, p.category, latitude, longitude, p.createdAt, p.hasPhoto);
+        String photo = reportDraft.getString(REPORT_PHOTO);
+        try {
+            if (photo != null) savePhoto(Uri.parse(photo), photoFile(report.id));
+        } catch (IOException | RuntimeException e) {
+            enableSubmit();
+            showMessage(R.string.error_photo_failed);
+            return;
+        }
         try {
             store.add(report);
         } catch (IOException e) {
@@ -312,6 +394,55 @@ public class MainActivity extends AppCompatActivity {
         }
         focusReport = report;
         closeReport();
+        showMessage(R.string.report_posted);
+        share(report, true);
+    }
+
+    // Sends a saved report to the shared server; if it can't, the next successful check retries (shareMissing)
+    private void share(Report report, boolean tellUser) {
+        if (!sending.add(report.id)) return;
+        feed.publish(report, report.hasPhoto ? photoFile(report.id) : null,
+                () -> sending.remove(report.id),
+                () -> {
+                    sending.remove(report.id);
+                    if (tellUser) showMessage(R.string.error_share_failed);
+                });
+    }
+
+    // Reports saved here while the server was unreachable
+    private void shareMissing(List<Report> onServer) {
+        Set<String> ids = new HashSet<>();
+        for (Report r : onServer) ids.add(r.id);
+        try {
+            for (Report mine : store.loadAll()) {
+                // the server only accepts on-campus reports; older off-campus test pins stay on this phone
+                if (!ids.contains(mine.id) && Campus.contains(mine.latitude, mine.longitude)) share(mine, false);
+            }
+        } catch (IOException ignored) {
+            // the map already shows "Couldn't load reports" for a broken file
+        }
+    }
+
+    // Copies the picked photo into app storage as a JPEG of at most ~800px, so it survives and can be uploaded.
+    // shortcut: decodes on the main thread when the report is saved; move to a background thread if big photos stutter
+    private void savePhoto(Uri uri, File out) throws IOException {
+        Bitmap bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri),
+                (decoder, info, source) -> {
+                    int largest = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    decoder.setTargetSampleSize(Math.max(1, (largest + 799) / 800));
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                });
+        File folder = out.getParentFile();
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("Can't create " + folder);
+        try (OutputStream stream = new FileOutputStream(out)) {
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, stream);
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private File photoFile(String reportId) {
+        return new File(new File(getFilesDir(), "photos"), reportId + ".jpg");
     }
 
     private void enableSubmit() {
@@ -338,6 +469,7 @@ public class MainActivity extends AppCompatActivity {
         Lifecycle.State state = getLifecycle().getCurrentState();
         if (state.isAtLeast(Lifecycle.State.STARTED)) {
             mapView.onStart();
+            startFeed();
         }
         if (state.isAtLeast(Lifecycle.State.RESUMED)) {
             mapView.onResume();
@@ -346,6 +478,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void destroyMap() {
+        stopFeed();
         if (mapView != null) {
             mapView.onPause();
             mapView.onStop();
@@ -353,6 +486,42 @@ public class MainActivity extends AppCompatActivity {
         }
         mapView = null;
         map = null;
+    }
+
+    // Checks the shared server for everyone's reports while a map is on screen
+    private void startFeed() {
+        if (stopFeed != null) return;
+        requestLocalNetworkIfNeeded();
+        stopFeed = feed.observe(reports -> {
+            feedErrorShown = false;
+            sharedReports = reports;
+            shareMissing(reports);
+            if (map != null) {
+                map.clear();
+                addMarkers();
+            }
+        }, () -> {
+            // say it once per outage, and never over the "tap the map" prompt
+            if (feedErrorShown || placePinPrompt != null) return;
+            feedErrorShown = true;
+            showMessage(R.string.error_feed_unavailable);
+        });
+    }
+
+    private void stopFeed() {
+        if (stopFeed != null) {
+            stopFeed.run();
+            stopFeed = null;
+        }
+    }
+
+    // Android 17 asks before an app talks to devices on the local network, like the debug server
+    private void requestLocalNetworkIfNeeded() {
+        String permission = "android.permission.ACCESS_LOCAL_NETWORK";
+        if (!BuildConfig.DEBUG || askedLocalNetwork || Build.VERSION.SDK_INT < 37
+                || checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+        askedLocalNetwork = true;
+        localNetworkPermission.launch(permission);
     }
 
     @SuppressLint("MissingPermission") // the blue dot is only enabled after hasPreciseLocation()
@@ -372,7 +541,13 @@ public class MainActivity extends AppCompatActivity {
         }
         addMarkers();
         if (pendingReport != null && currentScreen == R.layout.screen_home) {
-            map.setOnMapClickListener(latLng -> save(latLng.latitude, latLng.longitude));
+            map.setOnMapClickListener(latLng -> {
+                if (!Campus.contains(latLng.latitude, latLng.longitude)) {
+                    if (placePinPrompt != null) placePinPrompt.setText(R.string.error_off_campus_tap);
+                    return;
+                }
+                save(latLng.latitude, latLng.longitude);
+            });
         }
         map.setOnMarkerClickListener(marker -> {
             selectedReport = (Report) marker.getTag();
@@ -381,20 +556,25 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    // One pin per saved report, in its category's color
+    // One pin per report (this phone's and the shared server's), in its category's color,
+    // for the categories ticked in the filter
     private void addMarkers() {
+        Map<String, Report> all = new LinkedHashMap<>();
+        for (Report r : sharedReports) all.put(r.id, r);
         try {
-            float[] hsv = new float[3];
-            for (Report report : store.loadAll()) {
-                Color.colorToHSV(getColor(report.category.color), hsv);
-                Marker marker = map.addMarker(new MarkerOptions()
-                        .position(positionOf(report))
-                        .title(report.title)
-                        .icon(BitmapDescriptorFactory.defaultMarker(hsv[0])));
-                if (marker != null) marker.setTag(report);
-            }
+            for (Report r : store.loadAll()) all.put(r.id, r);
         } catch (IOException e) {
             showMessage(R.string.error_load_failed);
+        }
+        float[] hsv = new float[3];
+        for (Report report : all.values()) {
+            if (!visibleCategories.contains(report.category)) continue;
+            Color.colorToHSV(getColor(report.category.color), hsv);
+            Marker marker = map.addMarker(new MarkerOptions()
+                    .position(positionOf(report))
+                    .title(report.title)
+                    .icon(BitmapDescriptorFactory.defaultMarker(hsv[0])));
+            if (marker != null) marker.setTag(report);
         }
     }
 
@@ -405,7 +585,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (mapView != null) mapView.onStart();
+        if (mapView != null) {
+            mapView.onStart();
+            startFeed();
+        }
     }
 
     @Override
@@ -422,6 +605,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
+        stopFeed();
         if (mapView != null) mapView.onStop();
         super.onStop();
     }
@@ -430,6 +614,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         weatherScreen.close();
         destroyMap();
+        feed.close();
         super.onDestroy();
     }
 

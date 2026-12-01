@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Shared report server data (server/reports.py)
+/knights-reports.sqlite3*
+__pycache__/
