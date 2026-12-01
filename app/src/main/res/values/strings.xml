@@ -77,4 +77,11 @@
     <string name="cd_settings">Settings</string>
     <string name="cd_avatar">Profile photo</string>
     <string name="cd_report_photo">Report photo</string>
+    <string name="map_all_categories">All categories</string>
+    <string name="map_empty">No reports in this view</string>
+    <string name="local_report_location">Report location</string>
+    <string name="local_report_coords">Enter campus coordinates (e.g. 28.6024, -81.2001)</string>
+    <string name="local_report_error">Enter latitude and longitude within the campus map.</string>
+    <string name="local_report_post">Add pin</string>
+    <string name="report_required">Required</string>
 </resources>

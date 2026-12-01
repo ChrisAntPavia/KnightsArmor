@@ -51,3 +51,11 @@ Knights Armor puts it all in one place. Students can report and view incidents i
 | Chris Anthony Pavia | Group Leader |
 | Matthew Mirfield | Software Engineer |
 | Frank Yang | Software Engineer |
+
+## Running the shared campus map
+
+From the project root run `python server/reports.py` and leave the terminal open. Python 3 and its standard library are sufficient. The service stores reports and optional photos in `knights-reports.sqlite3` in the working directory. Restarting the service with the same database preserves existing reports.
+
+Run the debug app on two Android emulators. Both default to `http://10.0.2.2:8765`. Grant the nearby devices permission when prompted for local service access. Submit a report on one emulator, choose a category and use your location or enter campus coordinates such as `28.6024, -81.2001`. The second emulator checks for updates every three seconds while its map is visible. Select a pin to read its report or view its attached photo.
+
+For a trusted development LAN, run `python server/reports.py --host 0.0.0.0`, set `reportServerUrl=http://YOUR_COMPUTER_LAN_IP:8765` in your user Gradle properties, and rebuild the debug app. For a release build configure an HTTPS service URL with the same API. The included server defaults to loopback and supports anonymous reports. Public deployment and access control require separate setup. The geographic basemap loads visible OpenStreetMap tiles over the internet.
