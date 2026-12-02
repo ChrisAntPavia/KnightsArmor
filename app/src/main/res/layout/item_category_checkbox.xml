@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One row in the Categories filter; text is set from Category in MainActivity -->
 <com.google.android.material.checkbox.MaterialCheckBox xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/KA.CategoryRow"
     android:checked="true" />

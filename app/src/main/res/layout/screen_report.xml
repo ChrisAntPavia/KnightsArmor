@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 5: New Report - optional photo, pin title, category and description; X cancels, check posts.
-     The form scrolls above the bottom bar so it fits in landscape; in portrait the description fills the gap. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -67,8 +65,6 @@
                 android:textColor="@color/ka_text_secondary"
                 android:textSize="14sp" />
 
-            <!-- Single choice: one chip per Category, added in MainActivity so the list
-                 always matches the Categories filter -->
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/report_category"
                 android:layout_width="match_parent"

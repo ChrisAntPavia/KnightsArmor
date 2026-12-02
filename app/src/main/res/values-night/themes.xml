@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme: Knights Armor is dark in both day and night modes. -->
+    <!-- Base application theme. -->
     <style name="Base.Theme.KnightsArmor" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/ka_gold</item>
         <item name="colorOnPrimary">@color/black</item>

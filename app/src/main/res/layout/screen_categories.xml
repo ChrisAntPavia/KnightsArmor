@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 4: Categories - side panel opened from the filter button to choose which pins appear on the map -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -58,8 +57,6 @@
 
         <View style="@style/KA.Divider" />
 
-        <!-- Multiselect: one checkbox per Category, added in MainActivity so the list
-             always matches the report form -->
         <LinearLayout
             android:id="@+id/category_list"
             android:layout_width="match_parent"

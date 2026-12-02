@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Interactive Google Map of UCF; report pins are added as map markers in MainActivity -->
-<!-- Wrapped so the including screen's android:id doesn't replace the MapView's id -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 6: Pin Detail - popup over the map showing the pin title and description -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -41,7 +40,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Scrolls inside itself when the card is taller than the screen (landscape) -->
     <ScrollView
         android:id="@+id/pin_card"
         android:layout_width="280dp"
@@ -104,7 +102,6 @@
             style="@style/KA.Divider"
             android:background="@color/pin_events" />
 
-        <!-- Photo attached to the report; shown only when there is one -->
         <ImageView
             android:id="@+id/pin_detail_photo"
             android:layout_width="match_parent"

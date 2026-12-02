@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 1: Welcome - app name and login option. Scrolls so landscape doesn't overlap;
-     in portrait the spacers place the title about a third of the way down. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"

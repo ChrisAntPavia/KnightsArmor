@@ -12,9 +12,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// Saves reports on this device as a JSON array in one file.
-// shortcut: rewrites the whole file per save on the main thread, fine for hundreds of reports;
-// replace with Supabase (D1) or Room when reports are shared or numerous
 public final class ReportStore {
     private final File file;
 
@@ -22,7 +19,6 @@ public final class ReportStore {
         this.file = file;
     }
 
-    // Newest first. A missing file is an empty list; an unreadable one throws so callers never overwrite it.
     public List<Report> loadAll() throws IOException {
         List<Report> reports = new ArrayList<>();
         if (!file.exists()) {
@@ -51,7 +47,7 @@ public final class ReportStore {
         } catch (JSONException e) {
             throw new IOException("Couldn't save report", e);
         }
-        // Write a temp file, then swap it in, so a crash mid-write can't corrupt the saved reports
+        // Write to a temp file first so a crash can't corrupt the saved file
         File tmp = new File(file.getPath() + ".tmp");
         Files.write(tmp.toPath(), array.toString().getBytes(StandardCharsets.UTF_8));
         Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

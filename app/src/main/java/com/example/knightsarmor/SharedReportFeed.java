@@ -26,9 +26,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-// Talks to the shared report server (server/reports.py) so every phone sees everyone's reports.
-// Adapted from Frank's SharedReportFeed (PR #2). Network work runs on one background thread;
-// every callback runs on the main thread.
+// Based on Frank's SharedReportFeed. Polls server/reports.py for reports.
 final class SharedReportFeed {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
@@ -51,8 +49,6 @@ final class SharedReportFeed {
         });
     }
 
-    // Checks the server every 3 seconds. The observer hears only when the list changed (ETag),
-    // onError on every failed check. Run the returned Runnable to stop.
     Runnable observe(Consumer<List<Report>> observer, Runnable onError) {
         class Subscription implements Runnable {
             String version;
@@ -91,7 +87,6 @@ final class SharedReportFeed {
         };
     }
 
-    // Sends one report (and its saved JPEG, if any). The server ignores a report it already has.
     void publish(Report report, File photo, Runnable onSaved, Runnable onError) {
         worker.execute(() -> {
             try {
@@ -120,7 +115,6 @@ final class SharedReportFeed {
         });
     }
 
-    // Downloads another phone's report photo; display gets null if it can't be loaded
     void photo(String id, Consumer<Bitmap> display) {
         worker.execute(() -> {
             Bitmap image = null;
@@ -132,7 +126,6 @@ final class SharedReportFeed {
                     c.disconnect();
                 }
             } catch (IOException ignored) {
-                // null tells the pin popup to say the photo is unavailable
             }
             Bitmap result = image;
             deliver(() -> display.accept(result));

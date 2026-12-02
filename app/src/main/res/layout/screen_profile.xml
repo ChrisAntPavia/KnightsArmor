@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screen 7: Profile - username, profile photo with UCF verified badge, and past reports (empty by default).
-     Header and list scroll together above the bottom bar so landscape has room for the list. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -100,7 +98,6 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Past reports, newest first; rows added in MainActivity. Hidden while there are none. -->
             <LinearLayout
                 android:id="@+id/past_reports_list"
                 android:layout_width="match_parent"
@@ -112,7 +109,6 @@
                 android:paddingBottom="8dp"
                 android:visibility="gone" />
 
-            <!-- Past reports: empty by default until the user posts a report -->
             <LinearLayout
                 android:id="@+id/past_reports_empty"
                 android:layout_width="match_parent"

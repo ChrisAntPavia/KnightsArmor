@@ -5,8 +5,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// The Maps API key lives in local.properties (gitignored) so it never reaches GitHub.
-// A missing key still builds; the map just stays blank.
+// Maps API key is read from local.properties
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -30,8 +29,7 @@ android {
 
     buildFeatures { buildConfig = true }
     buildTypes {
-        // Shared report server (server/reports.py). 10.0.2.2 is the computer running the emulator;
-        // override with reportServerUrl in your Gradle properties for a real phone.
+        // 10.0.2.2 is the host computer when running on the emulator
         val endpoint = providers.gradleProperty("reportServerUrl")
         fun endpointField(url: String) = "\"" + URI(url).toASCIIString() + "\""
         debug {
